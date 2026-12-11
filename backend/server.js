@@ -230,8 +230,8 @@ export function startServer() {
 
   const port = Number(process.env.PORT || 3000);
   const server = createApp();
-  server.listen(port, "127.0.0.1", () => {
-    console.log(`UnBlur API listening on http://127.0.0.1:${port}`);
+  server.listen(port, "0.0.0.0", () => {
+    console.log(`UnBlur API listening on http://0.0.0.0:${port}`);
   });
 }
 
