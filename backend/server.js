@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { analyzeProject } from "./src/analyzer.js";
+import { createPostgresStore } from "./src/postgres-store.js";
 import { createSessionCookie, getVerifiedSessionId, parseSessionCookie } from "./src/session.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -129,6 +130,7 @@ async function saveUsers(usersFile, users) {
 export function createApp({
   allowedOrigin = process.env.ALLOWED_ORIGIN || "http://127.0.0.1:5173",
   sessionSecret = process.env.SESSION_SECRET,
+  databaseUrl = process.env.DATABASE_URL,
   dataDir = DEFAULT_DATA_DIR,
   analyzer = analyzeProject,
 } = {}) {
@@ -138,6 +140,7 @@ export function createApp({
 
   const usersFile = path.join(dataDir, "users.json");
   const sessions = new Map();
+  const postgresStore = databaseUrl ? createPostgresStore(databaseUrl) : null;
 
   return createServer(async (request, response) => {
     const origin = getAllowedOrigin(request, allowedOrigin);
@@ -150,13 +153,19 @@ export function createApp({
     }
 
     try {
+      if (postgresStore) {
+        await postgresStore.initialize();
+      }
+
       const url = new URL(request.url, "http://localhost");
 
       if (request.method === "POST" && url.pathname === "/api/auth/register") {
         const { email, password, name } = validateCredentials(await readJson(request), true);
-        const users = await loadUsers(usersFile);
+        const existingUser = postgresStore
+          ? await postgresStore.getUser(email)
+          : (await loadUsers(usersFile))[email];
 
-        if (users[email]) {
+        if (existingUser) {
           throw Object.assign(new Error("An account with this email already exists."), { statusCode: 409 });
         }
 
@@ -167,12 +176,21 @@ export function createApp({
           password: hashPassword(password),
           createdAt: new Date().toISOString(),
         };
-        users[email] = user;
-        await mkdir(dataDir, { recursive: true });
-        await saveUsers(usersFile, users);
+        if (postgresStore) {
+          await postgresStore.createUser(user);
+        } else {
+          const users = await loadUsers(usersFile);
+          users[email] = user;
+          await mkdir(dataDir, { recursive: true });
+          await saveUsers(usersFile, users);
+        }
 
         const sessionId = randomUUID();
-        sessions.set(sessionId, user.id);
+        if (postgresStore) {
+          await postgresStore.createSession(sessionId, user.id);
+        } else {
+          sessions.set(sessionId, user.id);
+        }
         response.setHeader("Set-Cookie", createSessionCookie(sessionId, sessionSecret));
         json(response, 201, { data: { user: { id: user.id, email, name } } });
         return;
@@ -180,15 +198,20 @@ export function createApp({
 
       if (request.method === "POST" && url.pathname === "/api/auth/login") {
         const { email, password } = validateCredentials(await readJson(request));
-        const users = await loadUsers(usersFile);
-        const user = users[email];
+        const user = postgresStore
+          ? await postgresStore.getUser(email)
+          : (await loadUsers(usersFile))[email];
 
         if (!user?.password || !passwordsMatch(password, user.password)) {
           throw Object.assign(new Error("Email or password is incorrect."), { statusCode: 401 });
         }
 
         const sessionId = randomUUID();
-        sessions.set(sessionId, user.id);
+        if (postgresStore) {
+          await postgresStore.createSession(sessionId, user.id);
+        } else {
+          sessions.set(sessionId, user.id);
+        }
         response.setHeader("Set-Cookie", createSessionCookie(sessionId, sessionSecret));
         json(response, 200, { data: { user: { id: user.id, email, name: user.name } } });
         return;
@@ -197,7 +220,11 @@ export function createApp({
       if (request.method === "POST" && url.pathname === "/api/brief/analyze") {
         const sessionId = parseSessionCookie(request.headers.cookie);
         const verifiedSessionId = getVerifiedSessionId(sessionId, sessionSecret);
-        const userId = verifiedSessionId ? sessions.get(verifiedSessionId) : undefined;
+        const userId = verifiedSessionId
+          ? (postgresStore
+            ? await postgresStore.getSessionUserId(verifiedSessionId)
+            : sessions.get(verifiedSessionId))
+          : undefined;
 
         if (!userId) {
           throw Object.assign(new Error("Authentication is required."), { statusCode: 401 });
