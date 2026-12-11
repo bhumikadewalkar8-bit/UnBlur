@@ -58,7 +58,10 @@ test("registers, authenticates, and analyzes a project", async () => {
   });
 
   assert.equal(registerResponse.status, 201);
-  const cookie = registerResponse.headers.get("set-cookie").split(";")[0];
+  const setCookie = registerResponse.headers.get("set-cookie");
+  assert.match(setCookie, /SameSite=None/);
+  assert.match(setCookie, /Secure/);
+  const cookie = setCookie.split(";")[0];
 
   const analysisResponse = await fetch(`${baseUrl}/api/brief/analyze`, {
     method: "POST",

@@ -6,7 +6,7 @@ function sign(value, secret) {
 
 export function createSessionCookie(sessionId, secret) {
   const signature = sign(sessionId, secret);
-  return `unblur_session=${sessionId}.${signature}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400`;
+  return `unblur_session=${sessionId}.${signature}; HttpOnly; Path=/; SameSite=None; Secure; Max-Age=86400`;
 }
 
 export function parseSessionCookie(cookieHeader) {
