@@ -1,0 +1,217 @@
+/* From Uiverse.io by nazar-gavrylyk - https://uiverse.io/nazar-gavrylyk/evil-dragon-24
+   MIT License, Copyright (c) nazar-gavrylyk (Nazar) */
+.download-switch {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: 160px;
+  padding: 5px;
+  border: 2px solid #171717;
+  border-radius: 50px;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all 0.4s ease;
+}
+
+.download-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 8px;
+  height: 8px;
+  margin: auto;
+  border-radius: 100%;
+  background-color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.4s ease;
+}
+
+.download-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.download-switch:focus-within {
+  outline: 2px solid #9f7b58;
+  outline-offset: 3px;
+}
+
+.download-switch-title {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  color: #fff;
+  font-size: 17px;
+  text-align: center;
+  transition: all 0.4s ease;
+}
+
+.download-switch-title:last-child {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.download-switch-circle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: #171717;
+  box-shadow: 0 0 0 0 rgb(255, 255, 255);
+  transition: all 0.4s ease;
+}
+
+.download-switch-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  color: #fff;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s ease;
+}
+
+.download-switch-square {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background-color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s ease;
+}
+
+.download-switch-circle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  background-color: #5f5953;
+  transition: all 0.4s ease;
+}
+
+.download-switch-input:checked ~ .download-switch-circle {
+  rotate: 180deg;
+  animation:
+    download-switch-pulse 1s forwards,
+    download-switch-circle-delete 0.2s ease 3.5s forwards;
+}
+
+.download-switch-input:checked ~ .download-switch-circle::before {
+  animation: download-switch-installing 3s ease-in-out forwards;
+}
+
+.download-switch-input:checked ~ .download-switch-circle .download-switch-icon {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.download-switch-input:checked ~ .download-switch-circle .download-switch-square {
+  opacity: 1;
+  visibility: visible;
+}
+
+.download-switch-input:checked ~ .download-switch-title {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.download-switch-input:checked ~ .download-switch-title:last-child {
+  animation: download-switch-show-message 0.4s ease 3.5s forwards;
+}
+
+.download-switch:has(.download-switch-input:checked) {
+  width: 57px;
+  animation: download-switch-installed 0.4s ease 3.5s forwards;
+}
+
+.download-switch:has(.download-switch-input:checked)::before {
+  animation: download-switch-rotate 3s ease-in-out 0.4s forwards;
+}
+
+.download-switch:has(.download-switch-input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@keyframes download-switch-pulse {
+  0% {
+    scale: 0.95;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  }
+  70% {
+    scale: 1;
+    box-shadow: 0 0 0 16px rgba(255, 255, 255, 0);
+  }
+  100% {
+    scale: 0.95;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes download-switch-installing {
+  from {
+    height: 0;
+  }
+  to {
+    height: 100%;
+  }
+}
+
+@keyframes download-switch-rotate {
+  0% {
+    transform: rotate(-90deg) translate(27px) rotate(0);
+    opacity: 1;
+    visibility: visible;
+  }
+  99% {
+    transform: rotate(270deg) translate(27px) rotate(270deg);
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes download-switch-installed {
+  100% {
+    width: 150px;
+    border-color: #63b56f;
+  }
+}
+
+@keyframes download-switch-circle-delete {
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes download-switch-show-message {
+  100% {
+    right: 56px;
+    opacity: 1;
+    visibility: visible;
+  }
+}

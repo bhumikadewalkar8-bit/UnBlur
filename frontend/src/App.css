@@ -1452,33 +1452,6 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
   line-height: 1.35;
 }
 
-.results-download {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 13px 18px;
-  border: 0;
-  border-radius: 999px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, .15);
-}
-
-.results-download svg {
-  width: 16px;
-  stroke: currentColor;
-  stroke-width: 1.8;
-}
-
-.results-download:disabled {
-  cursor: not-allowed;
-  opacity: .5;
-}
-
 .results-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2068,36 +2041,6 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.brief-download {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 13px;
-  border: 0;
-  border-radius: 999px;
-  background: #171717;
-  color: #fff;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.brief-download:hover {
-  background: #333;
-}
-
-.brief-download:disabled {
-  cursor: not-allowed;
-  opacity: .5;
-}
-
-.brief-download svg {
-  width: 14px;
-  stroke: currentColor;
-  stroke-width: 1.8;
 }
 
 .brief-facts {

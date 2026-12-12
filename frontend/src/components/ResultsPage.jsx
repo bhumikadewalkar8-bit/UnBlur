@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DownloadSwitch from "./DownloadSwitch";
 
 function getAnalysis() {
   const storedAnalysis = sessionStorage.getItem("unblur-analysis");
@@ -309,14 +310,11 @@ function ResultsPage() {
               <h1>Here&apos;s what we found!</h1>
               <p>A detailed breakdown of your project requirements with insights,<br className="desktop-break" /> clarifications and a structured project brief.</p>
             </div>
-            <button
-              type="button"
-              className="results-download"
-              onClick={() => downloadReport(analysis, projectIdea, projectType)}
+            <DownloadSwitch
+              label="Download report"
+              onDownload={() => downloadReport(analysis, projectIdea, projectType)}
               disabled={!analysis}
-            >
-              <Icon name="download" /> Download Report
-            </button>
+            />
           </div>
         </div>
 
@@ -479,19 +477,16 @@ function ResultsPage() {
               <div><span>Project overview</span><h3>{projectIdea}</h3></div>
               <div className="brief-heading-actions">
                 <b>{projectType}</b>
-                <button
-                  type="button"
-                  className="brief-download"
-                  onClick={() => downloadReport(
+                <DownloadSwitch
+                  label="Download detailed PDF"
+                  onDownload={() => downloadReport(
                     analysis,
                     projectIdea,
                     projectType,
                     completedDeliverables,
                   )}
                   disabled={!analysis}
-                >
-                  <Icon name="download" /> Download Detailed PDF
-                </button>
+                />
               </div>
             </div>
             <div className="brief-facts">
