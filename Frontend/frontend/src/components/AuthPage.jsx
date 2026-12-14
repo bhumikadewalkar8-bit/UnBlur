@@ -151,11 +151,11 @@ function AuthPage({ mode }) {
             <button className="auth-submit" type="submit" disabled={isSubmitting}>
   {isSubmitting ? (
     <>
-      <span>Please wait...</span>
-      <div className="unblur-three-body" aria-hidden="true">
-        <div className="unblur-three-body__dot" />
-        <div className="unblur-three-body__dot" />
-        <div className="unblur-three-body__dot" />
+      <span>Please wait</span>
+      <div className="unblur-dots-loader" aria-hidden="true">
+        <div className="unblur-dots-loader__dot" />
+        <div className="unblur-dots-loader__dot" />
+        <div className="unblur-dots-loader__dot" />
       </div>
     </>
   ) : content.submitLabel}

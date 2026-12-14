@@ -119,10 +119,10 @@ useEffect(() => {
             {isAnalyzing ? (
               <>
                 <span>Analyzing...</span>
-                <div className="unblur-three-body" aria-hidden="true">
-                  <div className="unblur-three-body__dot" />
-                  <div className="unblur-three-body__dot" />
-                  <div className="unblur-three-body__dot" />
+                <div className="unblur-dots-loader" aria-hidden="true">
+                  <div className="unblur-dots-loader__dot" />
+                  <div className="unblur-dots-loader__dot" />
+                  <div className="unblur-dots-loader__dot" />
                 </div>
               </>
             ) : (
