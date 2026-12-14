@@ -1052,6 +1052,10 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
 }
 
 .auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   min-height: 42px;
   margin-top: 2px;
   border: 0;
@@ -1274,8 +1278,107 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
   background: #333;
 }
 
-.analyze-submit span {
+.analyze-submit > span[aria-hidden="true"] {
   font-size: 18px;
+}
+
+/* From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/tidy-walrus-92
+   MIT License, Copyright (c) dovatgabriel (Gabriel) */
+.unblur-three-body {
+  --uib-size: 35px;
+  --uib-speed: 0.8s;
+  --uib-color: #5D3FD3;
+  position: relative;
+  display: inline-block;
+  width: var(--uib-size);
+  height: var(--uib-size);
+  flex: 0 0 var(--uib-size);
+  animation: unblur-three-body-spin calc(var(--uib-speed) * 2.5) infinite linear;
+}
+
+.unblur-three-body__dot {
+  position: absolute;
+  width: 30%;
+  height: 100%;
+}
+
+.unblur-three-body__dot::after {
+  position: absolute;
+  width: 100%;
+  height: 0;
+  padding-bottom: 100%;
+  border-radius: 50%;
+  background-color: var(--uib-color);
+  content: "";
+}
+
+.unblur-three-body__dot:nth-child(1) {
+  bottom: 5%;
+  left: 0;
+  transform: rotate(60deg);
+  transform-origin: 50% 85%;
+}
+
+.unblur-three-body__dot:nth-child(1)::after {
+  bottom: 0;
+  left: 0;
+  animation: unblur-three-body-wobble1 var(--uib-speed) infinite ease-in-out;
+  animation-delay: calc(var(--uib-speed) * -0.3);
+}
+
+.unblur-three-body__dot:nth-child(2) {
+  right: 0;
+  bottom: 5%;
+  transform: rotate(-60deg);
+  transform-origin: 50% 85%;
+}
+
+.unblur-three-body__dot:nth-child(2)::after {
+  bottom: 0;
+  left: 0;
+  animation: unblur-three-body-wobble1 var(--uib-speed) infinite calc(var(--uib-speed) * -0.15) ease-in-out;
+}
+
+.unblur-three-body__dot:nth-child(3) {
+  bottom: -5%;
+  left: 0;
+  transform: translateX(116.666%);
+}
+
+.unblur-three-body__dot:nth-child(3)::after {
+  top: 0;
+  left: 0;
+  animation: unblur-three-body-wobble2 var(--uib-speed) infinite ease-in-out;
+}
+
+@keyframes unblur-three-body-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes unblur-three-body-wobble1 {
+  0%, 100% {
+    transform: translateY(0%) scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(-66%) scale(0.65);
+    opacity: 0.8;
+  }
+}
+
+@keyframes unblur-three-body-wobble2 {
+  0%, 100% {
+    transform: translateY(0%) scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(66%) scale(0.65);
+    opacity: 0.8;
+  }
 }
 
 .analyze-message {

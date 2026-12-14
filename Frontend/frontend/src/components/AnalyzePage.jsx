@@ -116,7 +116,18 @@ useEffect(() => {
           {error && <p className="auth-message" role="alert">{error}</p>}
 
           <button className="analyze-submit" type="submit" disabled={isAnalyzing}>
-            {isAnalyzing ? "Analyzing..." : "Analyze Requirements"} <span aria-hidden="true">→</span>
+            {isAnalyzing ? (
+              <>
+                <span>Analyzing...</span>
+                <div className="unblur-three-body" aria-hidden="true">
+                  <div className="unblur-three-body__dot" />
+                  <div className="unblur-three-body__dot" />
+                  <div className="unblur-three-body__dot" />
+                </div>
+              </>
+            ) : (
+              <>Analyze Requirements <span aria-hidden="true">→</span></>
+            )}
           </button>
         </form>
 
