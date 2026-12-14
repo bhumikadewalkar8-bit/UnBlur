@@ -1,27 +1,25 @@
 const API_BASE_URL = (
-  import.meta.env.PROD
-    ? ""
-    : (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:3000")
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:3000"
 ).replace(/\/+$/, "");
 
 function validateAnalysis(value) {
-  const arrayFields = [
+  const requiredArrayFields = [
     "confirmedRequirements",
     "unclearRequirements",
     "missingDecisions",
     "scopeRisks",
     "clientQuestions",
     "deliverables",
-    "keyFindings",
   ];
 
-  if (!value || typeof value !== "object"
-    || !Number.isInteger(value.clarityScore)
-    || value.clarityScore < 0
-    || value.clarityScore > 100
-    || typeof value.quickInsight !== "string"
-    || arrayFields.some((field) => !Array.isArray(value[field]))) {
-    throw new Error("The server returned an invalid analysis. Please try again.");
+  if (
+    !value ||
+    typeof value !== "object" ||
+    requiredArrayFields.some((field) => !Array.isArray(value[field]))
+  ) {
+    throw new Error(
+      "The server returned an invalid analysis. Please try again."
+    );
   }
 
   return value;

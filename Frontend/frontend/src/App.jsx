@@ -3,6 +3,9 @@ import HeroOrbit from "./components/HeroOrbit";
 import AuthPage from "./components/AuthPage";
 import AnalyzePage from "./components/AnalyzePage";
 import ResultsPage from "./components/ResultsPage";
+import MyBriefs from './components/MyBrief'
+import ForgotPassword from "./components/ForgotPassword";
+import ResetPassword from './components/ResetPassword'
 import "./App.css";
 
 const FEATURES = [
@@ -60,6 +63,13 @@ const FEATURES = [
 
 function App() {
   const authPage = window.location.pathname.replace(/\/+$/, "");
+  if (authPage === "/forgot-password") {
+    return <ForgotPassword />;
+}
+
+if (authPage.startsWith("/reset-password/")) {
+    return <ResetPassword />;
+}
 
   if (authPage === "/analyze") {
     return <AnalyzePage />;
@@ -68,6 +78,8 @@ function App() {
   if (authPage === "/results") {
     return <ResultsPage />;
   }
+
+  if (authPage === "/my-briefs") return <MyBriefs />;
 
   if (authPage === "/login" || authPage === "/signup") {
     return <AuthPage mode={authPage.slice(1)} />;

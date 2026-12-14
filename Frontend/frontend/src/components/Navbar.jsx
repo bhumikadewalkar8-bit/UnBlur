@@ -2,9 +2,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 const NAV_ITEMS = [
-  { label: "features", href: "#features" },
+  { label: "Features", href: "#features" },
   { label: "How it works", href: "#how-it-works" },
-  { label: "about", href: "#about" },
+  { label: "About", href: "#about" },
 ];
 
 function Navbar() {
@@ -63,10 +63,10 @@ function Navbar() {
           </a>
         ))}
       </div>
-      <div className="nav-actions">
-        <a className="nav-login" href="/login">Log in</a>
-        <a className="nav-button" href="/signup">Get started</a>
-      </div>
+<div className="nav-actions">
+  <a className="nav-login" href="/login">Log in</a>
+  <a className="nav-button" href="/signup">Get started</a>
+</div>
     </nav>
   );
 }

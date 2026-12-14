@@ -138,15 +138,16 @@ function AuthPage({ mode }) {
                 <input type="password" name="confirm-password" placeholder="Confirm password" autoComplete="new-password" required />
               </label>
             )}
-            {mode === "login" && (
-              <button
-                className="auth-forgot"
-                type="button"
-                onClick={() => setMessage("Password reset isn't available yet.")}
-              >
-                Forgot password?
-              </button>
-            )}
+            
+              {mode === "login" && (
+  <button
+    className="auth-forgot"
+    type="button"
+    onClick={() => window.location.assign("/forgot-password")}
+  >
+    Forgot password?
+  </button>
+)}
             <button className="auth-submit" type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Please wait..." : content.submitLabel}
             </button>

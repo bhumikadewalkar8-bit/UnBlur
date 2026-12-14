@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { apiRequest } from "../api";
+
 
 const PROJECT_TYPES = ["Web App", "Mobile App", "Software", "Other"];
 const EXAMPLE_PROMPTS = [
@@ -13,6 +14,24 @@ function AnalyzePage() {
   const [idea, setIdea] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+useEffect(() => {
+  async function checkAuth() {
+    try {
+      const response = await apiRequest("/api/auth/me");
+
+      console.log("AUTH RESPONSE:", response);
+
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.log("AUTH ERROR:", error);
+      setIsAuthenticated(false);
+    }
+  }
+
+  checkAuth();
+}, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -27,6 +46,8 @@ function AnalyzePage() {
           projectType,
         }),
       });
+
+      
 
       sessionStorage.setItem("unblur-project-idea", idea.trim());
       sessionStorage.setItem("unblur-project-type", projectType);
@@ -52,6 +73,9 @@ function AnalyzePage() {
           <a href="/#features">Features</a>
           <a href="/#how-it-works">How it works</a>
           <a href="/#about">About⌄</a>
+            {isAuthenticated && (
+    <a href="/my-briefs">My Briefs →</a>
+  )}
         </nav>
         <button className="analyze-avatar" type="button" aria-label="Profile">B</button>
       </header>
