@@ -2067,17 +2067,19 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
 }
 
 .project-brief-card {
-  padding: 24px;
+  padding: clamp(24px, 4vw, 42px);
 }
 
 .brief-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #ebe5de;
 }
 
-.brief-heading span {
+.brief-heading .brief-title > span {
   color: #827b74;
   font-size: 10px;
   text-transform: uppercase;
@@ -2085,25 +2087,73 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
 }
 
 .brief-heading h3 {
-  max-width: 720px;
-  margin: 7px 0 0;
+  max-width: 620px;
+  margin: 6px 0 0;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 20px;
-  line-height: 1.35;
+  font-size: clamp(34px, 5vw, 58px);
+  line-height: .98;
+  letter-spacing: -1.5px;
 }
 
-.brief-heading b {
-  padding: 7px 11px;
-  border-radius: 999px;
-  background: #f1ece6;
-  color: #625a53;
+.brief-title {
+  min-width: 0;
+}
+
+.brief-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  width: min(300px, 100%);
+}
+
+.brief-meta div {
+  min-width: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #827b74;
+}
+
+.brief-meta span,
+.brief-meta strong {
+  display: block;
+}
+
+.brief-meta span {
+  margin-bottom: 7px;
+  color: #827b74;
   font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+}
+
+.brief-meta strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.brief-overview {
+  margin-top: 26px;
+}
+
+.brief-overview h4 {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 17px;
+}
+
+.brief-overview p {
+  margin: 0;
+  color: #68615b;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .brief-heading-actions {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 10px;
 }
 
@@ -2161,6 +2211,62 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
 .brief-facts span {
   color: #68615b;
   font-size: 11px;
+}
+
+.brief-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.brief-detail-grid .deliverable-section {
+  margin-top: 0;
+  padding: 18px;
+  border: 1px solid #ebe5de;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .55);
+}
+
+.brief-detail-grid .deliverable-section h4 {
+  padding-left: 10px;
+  border-left: 3px solid #827b74;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.brief-detail-grid .brief-edit-item {
+  margin-top: 12px;
+}
+
+.brief-detail-grid .brief-edit-item > div {
+  margin-top: 10px;
+}
+
+.brief-detail-grid .brief-edit-item label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.brief-detail-grid .brief-edit-item p {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.brief-detail-grid .deliverable-section > button {
+  margin-top: 12px;
+}
+
+.brief-detail-grid ul {
+  grid-template-columns: 1fr;
+}
+
+.brief-detail-grid .deliverable-section:nth-child(4),
+.brief-detail-grid .deliverable-section:nth-child(5),
+.brief-detail-grid .deliverable-section:nth-child(6) {
+  align-self: start;
 }
 
 .deliverable-section {
@@ -2241,6 +2347,25 @@ MIT License, Copyright (c) kamehame-ha (kameHame HA) */
 
   .nav-actions {
     gap: 10px;
+  }
+
+  .brief-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .brief-heading h3 {
+    font-size: clamp(34px, 11vw, 48px);
+  }
+
+  .brief-heading-actions,
+  .brief-meta,
+  .brief-detail-grid {
+    width: 100%;
+  }
+
+  .brief-facts {
+    grid-template-columns: 1fr;
   }
 
   .nav-login {
