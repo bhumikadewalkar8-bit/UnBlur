@@ -3,12 +3,12 @@ const analyzeProject = require("../services/gemini.service");
 
 const chatWithAssistant = async (req, res) => {
     try {
-        const { briefId, message, chatHistory = [] } = req.body;
+        const { briefId, draftContext, message, chatHistory = [] } = req.body;
 
-        if (!briefId || !message?.trim()) {
+        if ((!briefId && !draftContext?.projectDescription?.trim()) || !message?.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "Brief ID and message are required."
+                message: "A project brief or draft idea and message are required."
             });
         }
 
@@ -26,20 +26,26 @@ const chatWithAssistant = async (req, res) => {
             });
         }
 
-        const brief = await Brief.findOne({
-            _id: briefId,
-            user: req.user.id
-        });
+        let projectContext = draftContext;
 
-        if (!brief) {
-            return res.status(404).json({
-                success: false,
-                message: "Project brief not found."
+        if (briefId) {
+            const brief = await Brief.findOne({
+                _id: briefId,
+                user: req.user.id
             });
+
+            if (!brief) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Project brief not found."
+                });
+            }
+
+            projectContext = brief.toObject();
         }
 
         const answer = await analyzeProject.askProjectAssistant(
-            brief.toObject(),
+            projectContext,
             chatHistory,
             message.trim()
         );

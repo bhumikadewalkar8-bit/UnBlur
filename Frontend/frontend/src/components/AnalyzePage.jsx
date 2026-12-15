@@ -1,5 +1,6 @@
 import { useState,useEffect } from "react";
 import { apiRequest } from "../api";
+import ChatAssistant from "./ChatAssistant";
 
 
 const PROJECT_TYPES = ["Web App", "Mobile App", "Software", "Other"];
@@ -141,6 +142,13 @@ useEffect(() => {
             ))}
           </div>
         </aside>
+
+        <ChatAssistant
+          draftContext={{
+            projectDescription: idea.trim(),
+            projectType,
+          }}
+        />
       </section>
     </main>
   );

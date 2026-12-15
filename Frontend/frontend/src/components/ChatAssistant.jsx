@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { apiRequest } from "../api";
 
-function ChatAssistant({ briefId }) {
+function ChatAssistant({ briefId, draftContext }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,6 +29,7 @@ function ChatAssistant({ briefId }) {
         method: "POST",
         body: JSON.stringify({
           briefId,
+          draftContext,
           message: question,
           chatHistory: messages
         })
@@ -52,8 +53,9 @@ function ChatAssistant({ briefId }) {
         <span className="section-eyebrow">AI PROJECT INTELLIGENCE</span>
         <h2>Ask Your Project Assistant</h2>
         <p>
-          Have questions about your project? Your AI assistant
-          understands your project brief.
+          {draftContext
+            ? "Have questions about your project? Your AI assistant can help you clarify your idea before you submit it."
+            : "Have questions about your project? Your AI assistant understands your project brief."}
         </p>
       </div>
 
@@ -64,8 +66,9 @@ function ChatAssistant({ briefId }) {
             <div className="chat-welcome">
               <h3>Hey! I'm your Project Assistant 👋</h3>
               <p>
-                Ask me anything about your project, its requirements,
-                technologies, risks or development strategy.
+                {draftContext
+                  ? "Ask me anything about your project idea, technologies, requirements or development strategy."
+                  : "Ask me anything about your project, its requirements, technologies, risks or development strategy."}
               </p>
 
               <div className="chat-suggestions">

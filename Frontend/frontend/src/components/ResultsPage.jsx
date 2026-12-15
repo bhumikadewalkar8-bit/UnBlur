@@ -1130,6 +1130,29 @@ const reanalyzeWithAI = async () => {
                   {(isEditing ? editData?.[field] : analysis?.[field])?.map(
                     (item, index) => (
                       <div key={index} className="brief-edit-item">
+                        {field === "deliverables" && !isEditing && (
+                          <label className="deliverable-list">
+                            <input
+                              type="checkbox"
+                              checked={completedDeliverables.has(item.task)}
+                              onChange={(event) => {
+                                setCompletedDeliverables((current) => {
+                                  const next = new Set(current);
+
+                                  if (event.target.checked) {
+                                    next.add(item.task);
+                                  } else {
+                                    next.delete(item.task);
+                                  }
+
+                                  return next;
+                                });
+                              }}
+                            />
+                            <span>{item.task}</span>
+                          </label>
+                        )}
+
                         {keys.map((key, i) => (
                           <div key={key}>
                             <label>{labels[i]}</label>
