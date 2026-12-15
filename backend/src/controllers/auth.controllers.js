@@ -4,7 +4,9 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { Resend } = require('resend');
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY
+    ? new Resend(process.env.RESEND_API_KEY)
+    : null;
 
 const cookieOptions = {
     httpOnly: true,
@@ -216,6 +218,13 @@ const getMe = async (req, res) => {
 // FORGOT PASSWORD
 const forgotPassword = async (req, res) => {
     try {
+        if (!resend) {
+            return res.status(503).json({
+                success: false,
+                message: "Password reset email is temporarily unavailable."
+            });
+        }
+
         const { email } = req.body;
 
         if (!email) {

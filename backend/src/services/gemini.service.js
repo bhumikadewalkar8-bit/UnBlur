@@ -103,10 +103,15 @@ const responseSchema = {
 
 const transientStatuses = new Set([429, 500, 502, 503, 504]);
 const unavailableModelStatuses = new Set([404, ...transientStatuses]);
+const getModelCandidates = () => [
+    process.env.GEMINI_MODEL,
+    "gemini-2.5-flash",
+    "gemini-2.0-flash"
+].filter((model, index, models) => model && models.indexOf(model) === index);
 
 // Common Gemini function
 const generateAnalysis = async (prompt) => {
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    const models = getModelCandidates();
     let lastError;
 
     for (const model of models) {
@@ -273,8 +278,7 @@ const askProjectAssistant = async (projectBrief, chatHistory, userMessage) => {
     `;
 
     const models = [
-        "gemini-2.5-flash",
-        "gemini-2.0-flash"
+        ...getModelCandidates()
     ];
 
     let lastError;
