@@ -102,10 +102,11 @@ const responseSchema = {
 
 
 const transientStatuses = new Set([429, 500, 502, 503, 504]);
+const unavailableModelStatuses = new Set([404, ...transientStatuses]);
 
 // Common Gemini function
 const generateAnalysis = async (prompt) => {
-    const models = ["gemini-3.8-flash", "gemini-3.5-flash"];
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
     let lastError;
 
     for (const model of models) {
@@ -123,7 +124,7 @@ const generateAnalysis = async (prompt) => {
         } catch (error) {
             lastError = error;
 
-            if (!transientStatuses.has(error.status)) {
+            if (!unavailableModelStatuses.has(error.status)) {
                 throw error;
             }
         }
@@ -272,8 +273,8 @@ const askProjectAssistant = async (projectBrief, chatHistory, userMessage) => {
     `;
 
     const models = [
-        "gemini-3.8-flash",
-        "gemini-3.5-flash"
+        "gemini-2.5-flash",
+        "gemini-2.0-flash"
     ];
 
     let lastError;
@@ -295,7 +296,7 @@ const askProjectAssistant = async (projectBrief, chatHistory, userMessage) => {
 
             console.error(`${model} failed:`, error.status);
 
-            if (![429, 500, 502, 503, 504].includes(error.status)) {
+            if (!unavailableModelStatuses.has(error.status)) {
                 throw error;
             }
         }
