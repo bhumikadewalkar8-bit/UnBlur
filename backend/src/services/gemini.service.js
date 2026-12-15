@@ -101,23 +101,35 @@ const responseSchema = {
 };
 
 
+const transientStatuses = new Set([429, 500, 502, 503, 504]);
+
 // Common Gemini function
 const generateAnalysis = async (prompt) => {
+    const models = ["gemini-3.8-flash", "gemini-3.5-flash"];
+    let lastError;
 
-    const response = await ai.models.generateContent({
+    for (const model of models) {
+        try {
+            const response = await ai.models.generateContent({
+                model,
+                contents: prompt,
+                config: {
+                    responseMimeType: "application/json",
+                    responseSchema
+                }
+            });
 
-        model: "gemini-3.5-flash",
+            return JSON.parse(response.text);
+        } catch (error) {
+            lastError = error;
 
-        contents: prompt,
-
-        config: {
-            responseMimeType: "application/json",
-            responseSchema
+            if (!transientStatuses.has(error.status)) {
+                throw error;
+            }
         }
+    }
 
-    });
-
-    return JSON.parse(response.text);
+    throw lastError;
 };
 
 

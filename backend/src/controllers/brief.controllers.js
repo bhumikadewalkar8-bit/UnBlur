@@ -30,6 +30,14 @@ const generateBrief = async (req, res) => {
   } catch (error) {
     console.log("Error generating brief:", error.message);
 
+    if ([429, 500, 502, 503, 504].includes(error.status)) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "AI analysis is temporarily unavailable. Please wait a moment and try again.",
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Failed to generate project brief",
