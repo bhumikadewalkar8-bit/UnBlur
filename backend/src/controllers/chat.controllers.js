@@ -3,30 +3,29 @@ const analyzeProject = require("../services/gemini.service");
 
 const chatWithAssistant = async (req, res) => {
     try {
-        const { briefId, draftContext, message, chatHistory = [] } = req.body;
+        const {
+            briefId,
+            projectDescription,
+            projectType,
+            message,
+            chatHistory = []
+        } = req.body;
 
-        if ((!briefId && !draftContext?.projectDescription?.trim()) || !message?.trim()) {
+        if (!message?.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "A project brief or draft idea and message are required."
+                message: "Message is required."
             });
         }
 
-        if (!Array.isArray(chatHistory)) {
+        if (!Array.isArray(chatHistory) || chatHistory.length > 20) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid chat history."
+                message: "Invalid or excessively long conversation."
             });
         }
 
-        if (chatHistory.length > 20) {
-            return res.status(400).json({
-                success: false,
-                message: "Conversation is too long. Start a new chat."
-            });
-        }
-
-        let projectContext = draftContext;
+        let projectContext;
 
         if (briefId) {
             const brief = await Brief.findOne({
@@ -41,7 +40,24 @@ const chatWithAssistant = async (req, res) => {
                 });
             }
 
-            projectContext = brief.toObject();
+            projectContext = {
+                mode: "analyzed",
+                brief: brief.toObject()
+            };
+
+        } else {
+            if (!projectDescription?.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please provide your project idea first."
+                });
+            }
+
+            projectContext = {
+                mode: "draft",
+                projectDescription: projectDescription.trim(),
+                projectType: projectType || "Not specified"
+            };
         }
 
         const answer = await analyzeProject.askProjectAssistant(

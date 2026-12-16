@@ -102,7 +102,12 @@ if (authPage.startsWith("/reset-password/")) {
             <br className="desktop-break" /> with clear requirements and the right questions.
           </p>
 
-          <button className="hero-button">Start Clarifying</button>
+          <button
+  className="hero-button"
+  onClick={() => window.location.href = "/signup"}
+>
+  Get Started
+</button>
         </section>
 
         <section className="visual-section" aria-label="Build with more clarity">
