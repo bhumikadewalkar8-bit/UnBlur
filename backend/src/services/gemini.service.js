@@ -225,17 +225,38 @@ const reanalyzeProject = async (originalRequest, clarificationAnswers) => {
     return await generateAnalysis(prompt);
 };
 
-const askProjectAssistant = async (projectBrief, chatHistory, userMessage) => {
+const askProjectAssistant = async (projectContext, chatHistory, userMessage) => {
+
+    const isDraft = projectContext.mode === "draft";
+
+    const projectInformation = isDraft
+        ? `
+            PROJECT IDEA:
+            ${projectContext.projectDescription}
+
+            PROJECT TYPE:
+            ${projectContext.projectType}
+
+            NOTE:
+            This project has not been analyzed yet.
+            Help the user explore and clarify their idea.
+            Do not pretend that confirmed requirements or
+            a complete project brief already exist.
+        `
+        : `
+            EXISTING PROJECT BRIEF:
+            ${JSON.stringify(projectContext.brief, null, 2)}
+        `;
 
     const prompt = `
         You are UNBLUR's Project Intelligence Assistant.
 
         You are an expert software architect and project consultant.
 
-        Your job is to help users understand, improve and plan their projects.
+        Help users understand, improve, clarify and plan their projects.
 
-        CURRENT PROJECT BRIEF:
-        ${JSON.stringify(projectBrief, null, 2)}
+        PROJECT CONTEXT:
+        ${projectInformation}
 
         CONVERSATION HISTORY:
         ${JSON.stringify(chatHistory, null, 2)}
@@ -245,16 +266,18 @@ const askProjectAssistant = async (projectBrief, chatHistory, userMessage) => {
 
         INSTRUCTIONS:
 
-        1. Always use the provided project brief as your primary context.
-        2. Give answers specific to the user's project.
-        3. Never invent confirmed requirements.
-        4. Clearly distinguish suggestions from existing requirements.
-        5. Suggest suitable technologies only when relevant.
-        6. Explain technical concepts in simple language.
-        7. Give actionable recommendations.
-        8. If information is missing, explicitly mention it.
-        9. Maintain context from previous conversation messages.
-        10. Do not repeat the entire project brief in every response.
+        1. Give answers specific to the user's project.
+        2. Never invent confirmed requirements.
+        3. Clearly distinguish suggestions from existing requirements.
+        4. Suggest suitable technologies when relevant.
+        5. Explain technical concepts in simple language.
+        6. Give actionable recommendations.
+        7. If information is missing, explicitly mention it.
+        8. Maintain context from previous conversation messages.
+        9. Do not repeat the entire project context in every response.
+        10. If the project is still a draft, help the user clarify
+            their idea before making assumptions.
+        11. Never claim that the project has been analyzed if it has not.
 
         Respond in clear, structured and helpful language.
     `;

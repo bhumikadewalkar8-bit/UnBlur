@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { apiRequest } from "../api";
 
-function ChatAssistant({ briefId }) {
+function ChatAssistant({ briefId, projectIdea, projectType }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -13,6 +13,11 @@ function ChatAssistant({ briefId }) {
     const question = input.trim();
 
     if (!question || loading) return;
+
+    if (!briefId && !projectIdea?.trim()) {
+      setError("Enter your project idea above before starting a conversation.");
+      return;
+    }
 
     const updatedHistory = [
       ...messages,
@@ -28,7 +33,9 @@ function ChatAssistant({ briefId }) {
       const response = await apiRequest("/api/chat", {
         method: "POST",
         body: JSON.stringify({
-          briefId,
+          briefId: briefId || undefined,
+          projectDescription: projectIdea,
+          projectType,
           message: question,
           chatHistory: messages
         })
@@ -46,32 +53,43 @@ function ChatAssistant({ briefId }) {
     }
   }
 
+  const isDraft = !briefId;
+
   return (
     <section className="project-chat-section">
+
       <div className="project-chat-heading">
-        <span className="section-eyebrow">AI PROJECT INTELLIGENCE</span>
+        <span className="section-eyebrow">
+          AI PROJECT INTELLIGENCE
+        </span>
+
         <h2>Ask Your Project Assistant</h2>
+
         <p>
-          Have questions about your project? Your AI assistant
-          understands your project brief.
+          {isDraft
+            ? "Explore your idea, clarify requirements and discuss your project before analysis."
+            : "Have questions about your project? Your AI assistant understands your project brief."}
         </p>
       </div>
 
       <div className="project-chat-box">
 
         <div className="project-chat-messages">
+
           {messages.length === 0 && (
             <div className="chat-welcome">
               <h3>Hey! I'm your Project Assistant 👋</h3>
+
               <p>
-                Ask me anything about your project, its requirements,
-                technologies, risks or development strategy.
+                {isDraft
+                  ? "Let's discuss your project idea. Ask me questions, explore technologies or clarify your requirements."
+                  : "Ask me anything about your project, its requirements, technologies, risks or development strategy."}
               </p>
 
               <div className="chat-suggestions">
                 {[
                   "What technologies should I use?",
-                  "What are my biggest project risks?",
+                  "What features should I consider?",
                   "How should I divide development into phases?"
                 ].map((question) => (
                   <button
@@ -109,10 +127,13 @@ function ChatAssistant({ briefId }) {
               <p>Thinking about your project...</p>
             </div>
           )}
+
         </div>
 
         {error && (
-          <p className="chat-error" role="alert">{error}</p>
+          <p className="chat-error" role="alert">
+            {error}
+          </p>
         )}
 
         <form className="project-chat-input" onSubmit={sendMessage}>
@@ -124,7 +145,10 @@ function ChatAssistant({ briefId }) {
             disabled={loading}
           />
 
-          <button type="submit" disabled={loading || !input.trim()}>
+          <button
+            type="submit"
+            disabled={loading || !input.trim()}
+          >
             {loading ? "..." : "Send →"}
           </button>
         </form>

@@ -1,5 +1,6 @@
 import { useState,useEffect } from "react";
 import { apiRequest } from "../api";
+import ChatAssistant from "./ChatAssistant";
 
 
 const PROJECT_TYPES = ["Web App", "Mobile App", "Software", "Other"];
@@ -116,18 +117,7 @@ useEffect(() => {
           {error && <p className="auth-message" role="alert">{error}</p>}
 
           <button className="analyze-submit" type="submit" disabled={isAnalyzing}>
-            {isAnalyzing ? (
-              <>
-                <span>Analyzing...</span>
-                <div className="unblur-dots-loader" aria-hidden="true">
-                  <div className="unblur-dots-loader__dot" />
-                  <div className="unblur-dots-loader__dot" />
-                  <div className="unblur-dots-loader__dot" />
-                </div>
-              </>
-            ) : (
-              <>Analyze Requirements <span aria-hidden="true">→</span></>
-            )}
+            {isAnalyzing ? "Analyzing..." : "Analyze Requirements"} <span aria-hidden="true">→</span>
           </button>
         </form>
 
@@ -141,6 +131,10 @@ useEffect(() => {
             ))}
           </div>
         </aside>
+        <ChatAssistant
+  projectIdea={idea}
+  projectType={projectType}
+/>
       </section>
     </main>
   );

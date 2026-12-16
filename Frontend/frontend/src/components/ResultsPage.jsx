@@ -367,10 +367,30 @@ function ResultsPage() {
   const projectType =
     sessionStorage.getItem("unblur-project-type") || "Project";
   const [analysis, setAnalysis] = useState(() => getAnalysis());
+  const [expandedBriefSections, setExpandedBriefSections] = useState({
+  confirmedRequirements: true,
+  unclearRequirements: true,
+  missingDecisions: true,
+  deliverables: true,
+  clientQuestions: true,
+  scopeRisks: true,
+});
+
+function toggleBriefSection(field) {
+  setExpandedBriefSections((prev) => ({
+    ...prev,
+    [field]: !prev[field],
+  }));
+}
   const readinessScore = calculateReadiness(analysis);
 const readinessLabel = getReadinessLabel(readinessScore);
   const [clarificationAnswers, setClarificationAnswers] = useState(() =>
-  (getAnalysis()?.clientQuestions || []).map((q) => q.answer || "")
+  Object.fromEntries(
+    (getAnalysis()?.clientQuestions || []).map((q) => [
+      q._id,
+      q.answer || "",
+    ])
+  )
 );
 
 const [submittingAnswers, setSubmittingAnswers] = useState(false);
@@ -392,9 +412,16 @@ useEffect(() => {
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editData, setEditData] = useState(null);
-  const [completedDeliverables, setCompletedDeliverables] = useState(
-    () => new Set(),
-  );
+const [completedDeliverables, setCompletedDeliverables] = useState(
+  () =>
+    new Set(
+      (getAnalysis()?.deliverables || [])
+        .filter((item) => item.completed)
+        .map((item) => item.task)
+    )
+);
+
+const [updatingTaskIndex, setUpdatingTaskIndex] = useState(null);
   const startEditing = () => {
     setEditData(JSON.parse(JSON.stringify(analysis)));
     setIsEditing(true);
@@ -428,6 +455,85 @@ useEffect(() => {
     }));
   };
 
+  const toggleDeliverable = async (index) => {
+  if (!analysis?._id || updatingTaskIndex !== null) return;
+
+  const previousAnalysis = analysis;
+
+  const updatedDeliverables = analysis.deliverables.map((item, i) =>
+    i === index
+      ? { ...item, completed: !item.completed }
+      : item
+  );
+
+  const updatedAnalysis = {
+    ...analysis,
+    deliverables: updatedDeliverables,
+  };
+
+  setUpdatingTaskIndex(index);
+  setAnalysis(updatedAnalysis);
+
+  setCompletedDeliverables(
+    new Set(
+      updatedDeliverables
+        .filter((item) => item.completed)
+        .map((item) => item.task)
+    )
+  );
+
+  sessionStorage.setItem(
+    "unblur-analysis",
+    JSON.stringify(updatedAnalysis)
+  );
+
+  try {
+    const response = await apiRequest(`/api/brief/${analysis._id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        deliverables: updatedDeliverables,
+      }),
+    });
+
+    const savedAnalysis = response.data;
+
+    setAnalysis(savedAnalysis);
+
+    setCompletedDeliverables(
+      new Set(
+        (savedAnalysis.deliverables || [])
+          .filter((item) => item.completed)
+          .map((item) => item.task)
+      )
+    );
+
+    sessionStorage.setItem(
+      "unblur-analysis",
+      JSON.stringify(savedAnalysis)
+    );
+
+  } catch (error) {
+    setAnalysis(previousAnalysis);
+
+    setCompletedDeliverables(
+      new Set(
+        previousAnalysis.deliverables
+          .filter((item) => item.completed)
+          .map((item) => item.task)
+      )
+    );
+
+    sessionStorage.setItem(
+      "unblur-analysis",
+      JSON.stringify(previousAnalysis)
+    );
+
+    alert("Unable to update task. Please try again.");
+  } finally {
+    setUpdatingTaskIndex(null);
+  }
+};
+
   const saveChanges = async () => {
     try {
       setSaving(true);
@@ -459,12 +565,9 @@ useEffect(() => {
   };
 
   const submitClarifications = async () => {
-  const questions = (analysis?.clientQuestions || [])
-    .map((question, index) => ({
-      question,
-      answer: (clarificationAnswers[index] || "").trim(),
-    }))
-    .filter(({ answer }) => answer);
+  const questions = (analysis?.clientQuestions || []).filter(
+    (q) => (clarificationAnswers[q._id] || "").trim()
+  );
 
   if (!questions.length) {
     alert("Please answer at least one clarification question.");
@@ -474,18 +577,18 @@ useEffect(() => {
   try {
     setSubmittingAnswers(true);
 
-    for (const { question, answer } of questions) {
+    for (const question of questions) {
       await apiRequest(`/api/brief/${analysis._id}/clarifications`, {
         method: "POST",
         body: JSON.stringify({
           questionId: question._id,
-          answer,
+          answer: clarificationAnswers[question._id].trim(),
         }),
       });
     }
 
-    const updatedQuestions = analysis.clientQuestions.map((q, index) => {
-      const answer = clarificationAnswers[index]?.trim();
+    const updatedQuestions = analysis.clientQuestions.map((q) => {
+      const answer = clarificationAnswers[q._id]?.trim();
 
       return answer
         ? { ...q, answer, status: "answered" }
@@ -527,7 +630,12 @@ const reanalyzeWithAI = async () => {
     );
 
     setClarificationAnswers(
-      (response.data.clientQuestions || []).map((q) => q.answer || "")
+      Object.fromEntries(
+        (response.data.clientQuestions || []).map((q) => [
+          q._id,
+          q.answer || "",
+        ])
+      )
     );
 
     alert("Your project has been reanalyzed successfully!");
@@ -823,120 +931,195 @@ const reanalyzeWithAI = async () => {
             </article>
           </section>
         </div>
+<section className="clarification-details" id="clarification">
 
-        <section className="clarification-details" id="clarification">
-          <div className="section-heading">
-            <h2>
-              <Icon name="chat" /> Clarification Details
-            </h2>
-            <p>Decisions and questions to resolve before development begins.</p>
-          </div>
-          <div className="clarification-grid">
-            <article className="clarification-card">
-              <h3>Missing Decisions</h3>
-              {analysis?.missingDecisions?.length > 0 ? (
-                <ul>
-                  {analysis.missingDecisions.map((item, index) => (
-                    <li key={`${item.decision}-${index}`}>
-                      <span
-                        className="missing-detail-bullet"
-                        aria-hidden="true"
-                      />
-                      <strong>{item.decision}</strong>
-                      <p>{item.reason}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="clarification-empty">
-                  No missing decisions were identified.
-                </p>
-              )}
-            </article>
+  <div className="section-heading">
+    <h2>
+      <Icon name="chat" /> Clarification Details
+    </h2>
+    <p>Decisions and questions to resolve before development begins.</p>
+  </div>
 
+  <div className="clarification-grid">
 
-<article className="clarification-card">
-  <h3>Clarification Questions</h3>
+    {/* MISSING DECISIONS */}
+    <article className="clarification-card decisions-card">
 
-  {analysis?.clientQuestions?.length > 0 ? (
-    <>
-      <div className="clarification-question-list">
-        {analysis.clientQuestions.map((item, index) => (
-          <div key={item._id || index} className="clarification-question">
-            <p>{item.question}</p>
+      <div className="clarification-card-heading">
+        <span className="clarification-icon decisions-icon">!</span>
 
-            <textarea
-              placeholder="Write your answer here..."
-              value={clarificationAnswers[index] || ""}
-              onChange={(e) => {
-                const answer = e.target.value;
-                setClarificationAnswers((prev) => {
-                  const nextAnswers = [...prev];
-                  nextAnswers[index] = answer;
-                  return nextAnswers;
-                });
-              }}
-              disabled={item.status === "answered"}
-            />
-
-            {item.status === "answered" && (
-              <span className="answered-label">✓ Answer submitted</span>
-            )}
-          </div>
-        ))}
+        <div>
+          <h3>4. Missing Decisions</h3>
+          <p>Key decisions required from the client.</p>
+        </div>
       </div>
 
-      <div className="clarification-actions">
-        <button
-          type="button"
-          onClick={submitClarifications}
-          disabled={submittingAnswers}
-        >
-          {submittingAnswers ? "Submitting..." : "Submit Answers"}
-        </button>
+      <div className="decision-list">
+        {analysis?.missingDecisions?.length > 0 ? (
+          analysis.missingDecisions.map((item, index) => (
+            <div className="decision-item" key={index}>
+              <span className="decision-dot" />
 
-        <button
-          type="button"
-          onClick={reanalyzeWithAI}
-          disabled={
-            reanalyzing ||
-            !analysis.clientQuestions.some((q) => q.status === "answered")
-          }
-        >
-          {reanalyzing ? "Analyzing..." : "Reanalyze with AI ✨"}
-        </button>
+              <div className="decision-content">
+                <div className="decision-title-row">
+                  <strong>{item.decision}</strong>
+                  <span className="decision-badge">Needs Decision</span>
+                </div>
+
+                <p>{item.reason}</p>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="clarification-empty">
+            No missing decisions were identified.
+          </p>
+        )}
       </div>
-    </>
-  ) : (
-    <p className="clarification-empty">
-      No clarification questions are needed.
-    </p>
-  )}
-</article>
+
+    </article>
 
 
-            <article className="clarification-card">
-              <h3>Scope Risks</h3>
-              {analysis?.scopeRisks?.length > 0 ? (
-                <ul>
-                  {analysis.scopeRisks.map((item, index) => (
-                    <li key={`${item.risk}-${index}`}>
-                      <span className="scope-risk-bullet" aria-hidden="true" />
-                      <strong>{item.risk}</strong>
-                      <b className={`severity-${item.severity}`}>
-                        {item.severity}
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="clarification-empty">
-                  No scope risks were identified.
-                </p>
-              )}
-            </article>
+    {/* CLARIFICATION QUESTIONS */}
+    <article className="clarification-card questions-card">
+
+      <div className="clarification-card-heading">
+        <span className="clarification-icon questions-icon">☏</span>
+
+        <div>
+          <h3>6. Clarification Questions</h3>
+          <p>Help us understand more about your idea.</p>
+        </div>
+      </div>
+
+      {analysis?.clientQuestions?.length > 0 ? (
+        <>
+          <div className="clarification-question-list">
+
+            {analysis.clientQuestions.map((item, index) => (
+              <div
+                key={item._id || index}
+                className="clarification-question"
+              >
+
+                <div className="question-top">
+                  <span className="question-number">{index + 1}</span>
+
+                  <div className="question-content">
+                    <p>{item.question}</p>
+
+                    <textarea
+                      placeholder="Write your answer here..."
+                      value={clarificationAnswers[item._id] || ""}
+                      onChange={(e) =>
+                        setClarificationAnswers((prev) => ({
+                          ...prev,
+                          [item._id]: e.target.value,
+                        }))
+                      }
+                      disabled={item.status === "answered"}
+                    />
+
+                    {item.status === "answered" && (
+                      <span className="answered-label">
+                        ✓ Answer submitted
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+              </div>
+            ))}
+
           </div>
-        </section>
+
+          <div className="clarification-actions">
+
+            <button
+              type="button"
+              className="submit-answers-btn"
+              onClick={submitClarifications}
+              disabled={submittingAnswers}
+            >
+              {submittingAnswers ? "Submitting..." : "➤ Submit Answers"}
+            </button>
+
+            <button
+              type="button"
+              className="reanalyze-btn"
+              onClick={reanalyzeWithAI}
+              disabled={
+                reanalyzing ||
+                !analysis.clientQuestions.some(
+                  (q) => q.status === "answered"
+                )
+              }
+            >
+              {reanalyzing ? "Analyzing..." : "✧ Reanalyze with AI"}
+            </button>
+
+          </div>
+        </>
+      ) : (
+        <p className="clarification-empty">
+          No clarification questions are needed.
+        </p>
+      )}
+
+    </article>
+
+
+    {/* SCOPE RISKS */}
+    <article className="clarification-card risks-card">
+
+      <div className="clarification-card-heading">
+        <span className="clarification-icon risks-icon">!</span>
+
+        <div>
+          <h3>7. Scope Risks</h3>
+          <p>Potential risks to keep in mind.</p>
+        </div>
+      </div>
+
+      <div className="risk-list">
+
+        {analysis?.scopeRisks?.length > 0 ? (
+          analysis.scopeRisks.map((item, index) => (
+            <div
+              className={`risk-item risk-${(item.severity || "medium").toLowerCase()}`}
+              key={index}
+            >
+
+              <span className="risk-dot" />
+
+              <div className="risk-content">
+
+                <div className="risk-title-row">
+                  <strong>{item.risk}</strong>
+
+                  <span className={`severity-badge severity-${item.severity}`}>
+                    {item.severity}
+                  </span>
+                </div>
+
+                {item.reason && <p>{item.reason}</p>}
+
+              </div>
+
+            </div>
+          ))
+        ) : (
+          <p className="clarification-empty">
+            No scope risks were identified.
+          </p>
+        )}
+
+      </div>
+
+    </article>
+
+  </div>
+</section>
 
         {analysis.changeHistory?.length > 0 && (
   <section className="change-history-section">
@@ -1004,198 +1187,363 @@ const reanalyzeWithAI = async () => {
   </section>
 )}
 
-        <section className="project-brief-section" id="project-brief">
-          <div className="section-heading">
-            <h2>
-              <Icon name="brief" /> Project Brief
-            </h2>
-            <p>A structured summary ready to share with your team.</p>
+{analysis?.deliverables?.length > 0 && (
+  <section className="execution-roadmap-section" id="execution-roadmap">
+
+    <div className="section-heading">
+      <h2>Project Execution Roadmap</h2>
+      <p>
+        Turn your project requirements into actionable tasks.
+        Track your progress as you build.
+      </p>
+    </div>
+
+    {(() => {
+      const tasks = analysis.deliverables;
+      const completed = tasks.filter(task => task.completed).length;
+      const progress = Math.round((completed / tasks.length) * 100);
+
+      return (
+        <div className="roadmap-card">
+
+          <div className="roadmap-header">
+            <div>
+              <span className="section-eyebrow">YOUR PROJECT JOURNEY</span>
+              <h3>Tasks to be completed</h3>
+            </div>
+
+            <strong>{progress}%</strong>
           </div>
 
-          <article className="project-brief-card">
-            <div className="brief-heading">
-              <div className="brief-title">
-                <span>Project Brief</span>
-                <h3>{projectIdea}</h3>
-              </div>
+          <div className="roadmap-progress-track">
+            <div
+              className="roadmap-progress-fill"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
 
-              <div className="brief-heading-actions">
-                {!isEditing && (
-                  <button
-                    type="button"
-                    className="brief-download"
-                    onClick={() =>
-                      downloadReport(
-                        analysis,
-                        projectIdea,
-                        projectType,
-                        completedDeliverables,
-                      )
-                    }
-                  >
-                    <Icon name="download" /> Download Detailed PDF
-                  </button>
-                )}
+          <div className="roadmap-stats">
+            <span>✓ {completed} Completed</span>
+            <span>{tasks.length - completed} Remaining</span>
+          </div>
 
-                <div className="brief-meta">
-                  <div>
-                    <span>Project name</span>
-                    <strong>{projectIdea}</strong>
-                  </div>
-                  <div>
-                    <span>Project type</span>
-                    <strong>{projectType}</strong>
-                  </div>
-                  <div>
-                    <span>Clarity score</span>
-                    <strong>{clarityScore}%</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="roadmap-list">
 
-            <div className="brief-overview">
-              <h4>Project Overview</h4>
-              <p>{projectIdea}</p>
-            </div>
+            {tasks.map((item, index) => (
+              <label
+                key={item._id || index}
+                className={`roadmap-task ${
+                  item.completed ? "is-complete" : ""
+                }`}
+              >
 
-            <div className="brief-facts">
-              <div>
-                <strong>{analysis?.confirmedRequirements?.length || 0}</strong>
-                <span>Confirmed requirements</span>
-              </div>
-              <div>
-                <strong>{analysis?.deliverables?.length || 0}</strong>
-                <span>Deliverables</span>
-              </div>
-              <div>
-                <strong>{analysis?.clientQuestions?.length || 0}</strong>
-                <span>Clarification questions</span>
-              </div>
-            </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(item.completed)}
+                  disabled={updatingTaskIndex !== null}
+                  onChange={() => toggleDeliverable(index)}
+                />
 
-            <div className="brief-detail-grid">
-              {[
-                {
-                  field: "confirmedRequirements",
-                  title: "Confirmed Requirements",
-                  keys: ["requirement", "evidence"],
-                  labels: ["Requirement", "Evidence"],
-                  empty: { requirement: "", evidence: "" },
-                },
-                {
-                  field: "unclearRequirements",
-                  title: "Unclear Requirements",
-                  keys: ["item", "reason"],
-                  labels: ["Item", "Reason"],
-                  empty: { item: "", reason: "" },
-                },
-                {
-                  field: "missingDecisions",
-                  title: "Missing Decisions",
-                  keys: ["decision", "reason"],
-                  labels: ["Decision", "Reason"],
-                  empty: { decision: "", reason: "" },
-                },
-                {
-                  field: "deliverables",
-                  title: "Deliverables",
-                  keys: ["task", "basedOn"],
-                  labels: ["Task", "Based on"],
-                  empty: { task: "", basedOn: "", completed: false },
-                },
-                {
-                  field: "clientQuestions",
-                  title: "Client Questions",
-                  keys: ["question", "relatesTo", "answer"],
-                  labels: ["Question", "Relates to", "Answer"],
-                  empty: {
-                    question: "",
-                    relatesTo: "",
-                    answer: "",
-                    status: "pending",
-                  },
-                },
-                {
-                  field: "scopeRisks",
-                  title: "Scope Risks",
-                  keys: ["risk", "reason"],
-                  labels: ["Risk", "Reason"],
-                  empty: { risk: "", reason: "", severity: "medium" },
-                },
-              ].map(({ field, title, keys, labels, empty }) => (
-                <div className="deliverable-section" key={field}>
-                  <h4>{title}</h4>
+                <span className="roadmap-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-                  {(isEditing ? editData?.[field] : analysis?.[field])?.map(
-                    (item, index) => (
-                      <div key={index} className="brief-edit-item">
-                        {keys.map((key, i) => (
-                          <div key={key}>
-                            <label>{labels[i]}</label>
-                            {isEditing ? (
+                <span className="roadmap-task-content">
+                  <strong>{item.task}</strong>
+
+                  {item.basedOn && (
+                    <small>{item.basedOn}</small>
+                  )}
+                </span>
+
+                <span className="roadmap-task-status">
+                  {item.completed ? "Completed" : "Pending"}
+                </span>
+
+              </label>
+            ))}
+
+          </div>
+
+        </div>
+      );
+    })()}
+
+  </section>
+)}
+<section className="project-brief-section" id="project-brief">
+
+  <div className="section-heading">
+    <h2>
+      <Icon name="brief" /> Project Brief
+    </h2>
+    <p>A structured summary ready to share with your team.</p>
+  </div>
+
+  <div className="project-brief-topbar">
+    <div>
+      <span>PROJECT OVERVIEW</span>
+      <h3>{projectIdea}</h3>
+      <b>{projectType}</b>
+    </div>
+
+    {!isEditing && (
+      <button
+        type="button"
+        className="brief-download"
+        onClick={() =>
+          downloadReport(
+            analysis,
+            projectIdea,
+            projectType,
+            completedDeliverables,
+          )
+        }
+      >
+        <Icon name="download" /> Download PDF
+      </button>
+    )}
+  </div>
+
+  <div className="project-brief-grid">
+
+    {[
+      {
+        field: "confirmedRequirements",
+        number: "2",
+        title: "Confirmed Requirements",
+        icon: "✓",
+        iconClass: "confirmed",
+        keys: ["requirement", "evidence"],
+        labels: ["Requirement", "Evidence"],
+        empty: { requirement: "", evidence: "" },
+      },
+      {
+        field: "unclearRequirements",
+        number: "3",
+        title: "Unclear Requirements",
+        icon: "⚠",
+        iconClass: "unclear",
+        keys: ["item", "reason"],
+        labels: ["Item", "Reason"],
+        empty: { item: "", reason: "" },
+      },
+      {
+        field: "missingDecisions",
+        number: "4",
+        title: "Missing Decisions",
+        icon: "!",
+        iconClass: "missing",
+        keys: ["decision", "reason"],
+        labels: ["Decision", "Reason"],
+        empty: { decision: "", reason: "" },
+      },
+      {
+        field: "deliverables",
+        number: "5",
+        title: "Deliverables",
+        icon: "◇",
+        iconClass: "deliverables",
+        keys: ["task", "basedOn"],
+        labels: ["Task", "Based on"],
+        empty: { task: "", basedOn: "", completed: false },
+      },
+      {
+        field: "clientQuestions",
+        number: "6",
+        title: "Client Questions",
+        icon: "☏",
+        iconClass: "questions",
+        keys: ["question", "relatesTo", "answer"],
+        labels: ["Question", "Relates to", "Answer"],
+        empty: {
+          question: "",
+          relatesTo: "",
+          answer: "",
+          status: "pending",
+        },
+      },
+      {
+        field: "scopeRisks",
+        number: "7",
+        title: "Scope Risks",
+        icon: "!",
+        iconClass: "risks",
+        keys: ["risk", "reason"],
+        labels: ["Risk", "Reason"],
+        empty: { risk: "", reason: "", severity: "medium" },
+      },
+    ].map(({ field, number, title, icon, iconClass, keys, labels, empty }) => {
+
+      const items = isEditing
+        ? editData?.[field] || []
+        : analysis?.[field] || [];
+
+      const expanded = expandedBriefSections[field];
+
+      return (
+        <article
+          className={`brief-category-card ${iconClass}`}
+          key={field}
+        >
+
+          <button
+            type="button"
+            className="brief-category-heading"
+            onClick={() => toggleBriefSection(field)}
+            aria-expanded={expanded}
+          >
+            <span className={`brief-category-icon ${iconClass}`}>
+              {icon}
+            </span>
+
+            <span className="brief-category-title">
+              {number}. {title}
+            </span>
+
+            <span className={`brief-chevron ${expanded ? "expanded" : ""}`}>
+              ⌄
+            </span>
+          </button>
+
+          {expanded && (
+            <div className="brief-category-content">
+
+              {items.length > 0 ? (
+                items.map((item, index) => (
+
+                  <div className="brief-category-item" key={index}>
+
+                    {keys.map((key, i) => {
+                      const value = item[key];
+
+                      return (
+                        <div className="brief-category-field" key={key}>
+
+                          {isEditing ? (
+                            <>
+                              <label>{labels[i]}</label>
                               <textarea
-                                value={item[key] ?? ""}
+                                value={value ?? ""}
                                 onChange={(e) =>
                                   updateItem(field, index, key, e.target.value)
                                 }
                               />
-                            ) : (
-                              <p>{item[key] || "—"}</p>
-                            )}
-                          </div>
-                        ))}
+                            </>
+                          ) : (
+                            value && (
+                              <div className="brief-item-text">
+                                {key === keys[0] && (
+                                  <span className="brief-item-bullet">
+                                    {field === "confirmedRequirements" ||
+                                    field === "deliverables"
+                                      ? "✓"
+                                      : field === "clientQuestions"
+                                      ? "→"
+                                      : "•"}
+                                  </span>
+                                )}
 
-                        {field === "scopeRisks" && (
-                          <div>
-                            <label>Severity</label>
-                            {isEditing ? (
-                              <select
-                                value={item.severity || "medium"}
-                                onChange={(e) =>
-                                  updateItem(
-                                    field,
-                                    index,
-                                    "severity",
-                                    e.target.value,
-                                  )
-                                }
-                              >
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
-                              </select>
-                            ) : (
-                              <p>{item.severity}</p>
-                            )}
-                          </div>
-                        )}
+                                <div>
+                                  <p>{value}</p>
 
-                        {isEditing && (
-                          <button
-                            type="button"
-                            onClick={() => removeItem(field, index)}
-                          >
-                            Remove
-                          </button>
-                        )}
+                                  {key === keys[0] &&
+                                    field === "unclearRequirements" &&
+                                    item.reason && (
+                                      <small>{item.reason}</small>
+                                    )}
+
+                                  {key === keys[0] &&
+                                    field === "scopeRisks" &&
+                                    item.reason && (
+                                      <small>{item.reason}</small>
+                                    )}
+
+                                  {key === keys[0] &&
+                                    field === "clientQuestions" &&
+                                    item.answer && (
+                                      <small>Answer: {item.answer}</small>
+                                    )}
+
+                                  {key === keys[0] &&
+                                    field === "missingDecisions" &&
+                                    item.reason && (
+                                      <small>{item.reason}</small>
+                                    )}
+                                </div>
+                              </div>
+                            )
+                          )}
+
+                        </div>
+                      );
+                    })}
+
+                    {field === "scopeRisks" && isEditing && (
+                      <div className="brief-category-field">
+                        <label>Severity</label>
+                        <select
+                          value={item.severity || "medium"}
+                          onChange={(e) =>
+                            updateItem(
+                              field,
+                              index,
+                              "severity",
+                              e.target.value,
+                            )
+                          }
+                        >
+                          <option value="low">Low</option>
+                          <option value="medium">Medium</option>
+                          <option value="high">High</option>
+                        </select>
                       </div>
-                    ),
-                  )}
+                    )}
 
-                  {isEditing && (
-                    <button
-                      type="button"
-                      onClick={() => addItem(field, { ...empty })}
-                    >
-                      + Add {title.slice(0, -1)}
-                    </button>
-                  )}
-                </div>
-              ))}
+                    {!isEditing && field === "scopeRisks" && (
+                      <span className={`risk-severity ${item.severity || "medium"}`}>
+                        {item.severity || "medium"} severity
+                      </span>
+                    )}
+
+                    {isEditing && (
+                      <button
+                        type="button"
+                        className="brief-remove-item"
+                        onClick={() => removeItem(field, index)}
+                      >
+                        Remove
+                      </button>
+                    )}
+
+                  </div>
+                ))
+              ) : (
+                <p className="brief-empty">
+                  Nothing to display here yet.
+                </p>
+              )}
+
+              {isEditing && (
+                <button
+                  type="button"
+                  className="brief-add-item"
+                  onClick={() => addItem(field, { ...empty })}
+                >
+                  + Add {title.slice(0, -1)}
+                </button>
+              )}
+
             </div>
-          </article>
-        </section>
+          )}
+
+        </article>
+      );
+    })}
+
+  </div>
+
+</section>
         {analysis?._id && (
   <ChatAssistant briefId={analysis._id} />
 )}
